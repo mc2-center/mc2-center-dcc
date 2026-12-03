@@ -451,12 +451,30 @@ To clear a stuck lock by hand (no run is writing to the RecordSet):
 ## When the data model pin moves
 
 Each grant RecordSet is bound to one JSON Schema version (`MC2Center-<Component>-<version>`; now 14.1.3). After a new
-data-models release, re-bind the RecordSets to it, or Grid keeps validating against the old version. For the grant
-RecordSets, run `migration/migrate_grant_tables_14.py --component <Component> --schema-version <version>` (dry run,
-then `--execute`, which needs `--write-log-table syn78404341`): for each migrated RecordSet it binds the new schema and re-validates it with one logged Grid
-export; the data does not change. The admin RecordSets (grants, projects, people) have no re-bind step in
-`migration/migrate_admin_manifests_14.py` yet. Also move the AI curation pipeline's `MODEL_REF` pin and
-`portal_tables/model_contract.MODEL_REF` (the default schema version of `union_qc.py`) to the same version.
+data-models release, re-bind the RecordSets to it, or Grid keeps validating against the old version.
+
+To re-bind the RecordSets of one component, run the migration script for that component. Run a dry run first. Then add
+`--execute` and `--write-log-table syn78404341`.
+- Grant RecordSets: `migration/migrate_grant_tables_14.py --component <Component> --schema-version <version>`.
+- Admin RecordSets: `migration/migrate_admin_manifests_14.py --component <GrantView|ProjectView|PersonView> --schema-version <version>`.
+
+Both scripts end in the same function (`migrate_recordset()`). For a RecordSet that has logged pipeline versions, the
+script binds the new schema. Then it makes one logged Grid export of the same data. It does not reload the old staging
+tables. The data does not change.
+
+A script cannot re-bind a RecordSet that a curator edited in Curator after its last logged write. The script refuses and
+reports "not re-bound, nothing written". Both scripts behave in this way. In this case, the DCC lead must decide what to do.
+
+The two dry runs differ. The grant dry run reports in advance if it would re-bind a RecordSet. The admin dry run does not
+report this. It does not say if a re-bind would happen or be refused.
+
+After an admin re-bind, the script compares the re-export with the converted legacy staging table. If curators changed the
+admin data since the migration, the two differ. The status is then `verification_mismatch`. The re-bind is done, but the
+script does not mark it as verified.
+
+Also move the AI curation pipeline's `MODEL_REF` pin and `portal_tables/model_contract.MODEL_REF` (the default schema
+version of `union_qc.py`) to the same version. The `--schema-version` option of both migration scripts defaults to
+`MODEL_REF`.
 
 ## Grid and list-cell caveats
 
@@ -523,4 +541,4 @@ Remove this section after the first full cycle.
 - The first curator cycle through the Curator UI: no person has yet edited a grant RecordSet in the Curator UI.
 - A new grant created from a row of the admin GrantView RecordSet, with its four RecordSets. The grant, project and people
   syncs have written the staging tables from the admin RecordSets, but no new grant was in them.
-- Data-models 14.1.3 (PR mc2-center/data-models#281) is released and the pin moved to 14.1.3. The 14.1.3 schemas must be registered and the grant RecordSets re-bound to them. Keep this item until both are done.
+- Data-models 14.1.3 (PR mc2-center/data-models#281) is released and the pin moved to 14.1.3. The 14.1.3 schemas are not yet registered. The grant and admin RecordSets are not yet re-bound to them. Keep this item until both are done.

@@ -46,7 +46,7 @@ class FakeSynapse(FakeRS):
         self.created = []  # (project, folder, component) of each RecordSet the upload created
         self.task_calls = []  # RecordSet IDs for which ensure_curation_task ran
         self.has_task = True
-        self.bound = "MC2Center-PublicationView-14.1.3"  # the schema URI bound to the RecordSet, or None
+        self.bound = rs.schema_uri_for("PublicationView")  # the schema URI bound to the RecordSet, or None
         self.bind_calls = []
 
     def create(self, syn, project_id, folder_id, component, write_log, run_id, principal):
@@ -573,8 +573,8 @@ def test_execute_binds_the_schema_of_an_unbound_recordset(tmp_path):
     fake.bound = None
     code, rep = run(tmp_path, fake)
     assert code == 0
-    assert fake.bind_calls == [("synRS", "MC2Center-PublicationView-14.1.3")]
-    assert "bound_schema=MC2Center-PublicationView-14.1.3" in (rep / "syn100" / "summary.txt").read_text()
+    assert fake.bind_calls == [("synRS", rs.schema_uri_for("PublicationView"))]
+    assert f"bound_schema={rs.schema_uri_for('PublicationView')}" in (rep / "syn100" / "summary.txt").read_text()
 
 
 def test_dry_run_reports_an_unbound_recordset_without_binding(tmp_path):
