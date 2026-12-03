@@ -10,18 +10,18 @@ Their tests are in `tests/migration/`.
 
 ## migrate_grant_tables_14.py
 
-Target: data model 14. Default schema version: 14.1.2.
+Target: data model 14. Default schema version: 14.1.3.
 
 This script moves the grant-level manifest tables to shared RecordSets.
 It does one component each time: PublicationView, DatasetView, ToolView or EducationalResource.
 For each grant table, it renames the 13.1.0 headers and normalizes the values.
-It then checks the keys and validates the rows against the 14.1.2 JSON Schema (set by `--schema-version`).
+It then checks the keys and validates the rows against the 14.1.3 JSON Schema (set by `--schema-version`).
 It reads the curated merged manifest to get the entity IDs and to list differences.
 
 A dry run is the default. It writes only reports.
 Use `--execute` to write to Synapse. This option needs `--write-log-table`.
 
-Both scripts take `--schema-version` (default 14.1.2). The runbook uses it to re-bind RecordSets when the pin moves.
+Both scripts take `--schema-version` (default 14.1.3). The runbook uses it to re-bind RecordSets when the pin moves.
 See "When the data model pin moves" in `orchestration/README.md`.
 
 Example, from the repository root:
@@ -30,7 +30,7 @@ Example, from the repository root:
 
 ## migrate_admin_manifests_14.py
 
-Target: data model 14. Default schema version: 14.1.2.
+Target: data model 14. Default schema version: 14.1.3.
 
 This script moves one admin manifest to a shared RecordSet.
 The manifests are Grant, Project and PersonView.

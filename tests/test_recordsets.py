@@ -1007,8 +1007,8 @@ def test_create_grant_recordset_creates_names_key_schema_and_logs():
     assert kw["record_set_name"] == "MC2Center_ToolView_RecordSet"
     assert kw["curation_task_name"] == "MC2Center_ToolView_CurationTask"
     assert kw["upsert_keys"] == ["ToolViewId"]
-    assert kw["schema_uri"] == "MC2Center-ToolView-14.1.2"
-    assert "MC2Center-ToolView-14.1.2" in kw["instructions"]
+    assert kw["schema_uri"] == "MC2Center-ToolView-14.1.3"
+    assert "MC2Center-ToolView-14.1.3" in kw["instructions"]
     assert kw["bind_schema_to_record_set"] is True and kw["create_grid"] is False
     assert log.created_version("synRS") == 1
     assert [(r["status"], r["runId"], r["principalId"]) for r in log.rows] == [("created", "run1", "42")]
@@ -1045,8 +1045,8 @@ def test_create_curation_task_builds_the_task():
 
 def test_bind_schema_if_unbound_binds_only_an_unbound_recordset():
     with mock.patch.object(rs, "bound_schema_uri", return_value=None), mock.patch.object(rs, "bind_schema") as bind:
-        assert rs.bind_schema_if_unbound("syn", "synRS", "ToolView") == "MC2Center-ToolView-14.1.2"
-    bind.assert_called_once_with("syn", "synRS", "MC2Center-ToolView-14.1.2")
+        assert rs.bind_schema_if_unbound("syn", "synRS", "ToolView") == "MC2Center-ToolView-14.1.3"
+    bind.assert_called_once_with("syn", "synRS", "MC2Center-ToolView-14.1.3")
     with mock.patch.object(rs, "bound_schema_uri", return_value="MC2Center-ToolView-13.0.0"), \
             mock.patch.object(rs, "bind_schema") as bind:
         assert rs.bind_schema_if_unbound("syn", "synRS", "ToolView") is None

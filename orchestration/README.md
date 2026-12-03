@@ -450,7 +450,7 @@ To clear a stuck lock by hand (no run is writing to the RecordSet):
 
 ## When the data model pin moves
 
-Each grant RecordSet is bound to one JSON Schema version (`MC2Center-<Component>-<version>`; now 14.1.2). After a new
+Each grant RecordSet is bound to one JSON Schema version (`MC2Center-<Component>-<version>`; now 14.1.3). After a new
 data-models release, re-bind the RecordSets to it, or Grid keeps validating against the old version. For the grant
 RecordSets, run `migration/migrate_grant_tables_14.py --component <Component> --schema-version <version>` (dry run,
 then `--execute`, which needs `--write-log-table syn78404341`): for each migrated RecordSet it binds the new schema and re-validates it with one logged Grid
@@ -523,4 +523,4 @@ Remove this section after the first full cycle.
 - The first curator cycle through the Curator UI: no person has yet edited a grant RecordSet in the Curator UI.
 - A new grant created from a row of the admin GrantView RecordSet, with its four RecordSets. The grant, project and people
   syncs have written the staging tables from the admin RecordSets, but no new grant was in them.
-- Data-models 14.1.3 (PR mc2-center/data-models#281) is not released. 18 Assay values fail validation until the pin moves to 14.1.3.
+- Data-models 14.1.3 (PR mc2-center/data-models#281) is released and the pin moved to 14.1.3. The 14.1.3 schemas must be registered and the grant RecordSets re-bound to them. Keep this item until both are done.

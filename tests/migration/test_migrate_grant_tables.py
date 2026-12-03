@@ -92,7 +92,7 @@ class FakeSynapse(FakeProjectSynapse):
         self.bound_on[rs_id] = pd.Timestamp.now(tz="UTC")  # versions read later (fake.meta) are newer
 
     def binding(self, syn, rs_id, component="PublicationView"):
-        uri = self.bound.get(rs_id, f"MC2Center-{component}-14.1.2")
+        uri = self.bound.get(rs_id, f"MC2Center-{component}-14.1.3")
         return uri, (self.bound_on.get(rs_id, pd.Timestamp("2000-01-01", tz="UTC")) if uri else pd.NaT)
 
 
@@ -412,7 +412,7 @@ def test_execute_creates_folder_and_recordset_loads_through_grid_and_logs(tmp_pa
     kw = fake.created[0]
     assert kw["create_grid"] is False and kw["bind_schema_to_record_set"] is True
     assert kw["record_set_name"] == "MC2Center_PublicationView_RecordSet"
-    assert kw["upsert_keys"] == [KEY] and kw["schema_uri"] == "MC2Center-PublicationView-14.1.2"
+    assert kw["upsert_keys"] == [KEY] and kw["schema_uri"] == "MC2Center-PublicationView-14.1.3"
     assert kw["project_id"] == "synP1" and kw["folder_id"] == fake.folders[("synP1", "publications")]
     rs_id = next(iter(fake.rs))
     assert len(fake.writes) == 1 and len(fake.rs[rs_id].versions) == 2
@@ -511,7 +511,7 @@ def test_a_run_that_failed_after_the_export_is_verified_not_skipped_on_rerun(tmp
     assert status_of(rep) == "already_migrated"
 
 
-OLD_URI, NEW_URI = "MC2Center-PublicationView-14.1.1", "MC2Center-PublicationView-14.1.2"
+OLD_URI, NEW_URI = "MC2Center-PublicationView-14.1.2", "MC2Center-PublicationView-14.1.3"
 
 
 def migrated_but_bound_to_the_old_schema(tmp_path, fake, log, verified=True):
@@ -1845,7 +1845,7 @@ class _Stop(Exception):
     ({"project": "synP1"}, "tools"),
 ])
 def test_migration_resolves_the_folder_name_per_project(entry, expected):
-    args = SimpleNamespace(component="ToolView", schema_version="14.1.2", run_id="r")
+    args = SimpleNamespace(component="ToolView", schema_version="14.1.3", run_id="r")
     seen = []
 
     def stop(syn, project, name):

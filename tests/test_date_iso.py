@@ -31,7 +31,7 @@ def test_two_digit_year_pivot_is_ten_years_ahead():
 
 def test_date_columns_come_from_the_schema():
     assert vm.date_columns("GrantView") == {"GrantStartDate", "GrantEndDate", "EmbargoEndDate"}
-    assert vm.date_columns("ToolView") == {"ToolDateLastModified", "ToolReleaseDate"}
+    assert vm.date_columns("ToolView") == {"ToolDateLastModified"}
     assert vm.date_columns("PublicationView") == set()
 
 
@@ -39,8 +39,8 @@ def test_the_normalizer_applies_it_to_date_columns_only():
     import pandas as pd
 
     norm = vm.Normalizer.for_component("ToolView")
-    df = pd.DataFrame({"ToolViewId": ["t1"], "ToolReleaseDate": ["1/2/21"], "ToolName": ["1/2/21"]})
+    df = pd.DataFrame({"ToolViewId": ["t1"], "ToolDateLastModified": ["1/2/21"], "ToolName": ["1/2/21"]})
     out, changes, unmapped = norm.normalize_frame(df, "ToolViewId")
-    assert out["ToolReleaseDate"].tolist() == ["2021-01-02"] and out["ToolName"].tolist() == ["1/2/21"]
-    assert changes[["column", "rule"]].values.tolist() == [["ToolReleaseDate", "date_iso"]]
+    assert out["ToolDateLastModified"].tolist() == ["2021-01-02"] and out["ToolName"].tolist() == ["1/2/21"]
+    assert changes[["column", "rule"]].values.tolist() == [["ToolDateLastModified", "date_iso"]]
     assert unmapped.empty

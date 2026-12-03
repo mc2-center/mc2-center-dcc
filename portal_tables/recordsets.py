@@ -475,7 +475,7 @@ def record_key(component: str) -> str:
 
 
 def schema_uri_for(component: str) -> str:
-    """JSON schema URI of ``component`` at the current model version (``MC2Center-<component>-14.1.2``)."""
+    """JSON schema URI of ``component`` at the current model version (``MC2Center-<component>-14.1.3``)."""
     return f"MC2Center-{component}-{model_contract.MODEL_REF.lstrip('v')}"
 
 
