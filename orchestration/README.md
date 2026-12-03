@@ -6,16 +6,30 @@ merged manifests -> the sync scripts write the staging portal tables -> after va
 the staging tables to the production portal tables. Every script that writes to Synapse is a dry run unless you pass
 `--execute` (`--upload` for `union_qc.py`). Run everything from the repo root.
 
+`run_sync.sh` writes the staging tables. The GitHub workflow `sync-to-portal.yml` runs `run_sync.sh` when a person
+starts it. The monthly workflow `update-theme-graphs.yml` runs `utils/tally_themes.py` on the staging tables and writes
+the staging count tables. Both workflows use the repo secret `SYNAPSE_AUTH_TOKEN`.
+
 ## Before you start
 
 - Python 3.13 (what CI uses) in the conda env `mc2-center-dcc`:
   `conda create -n mc2-center-dcc python=3.13 && conda activate mc2-center-dcc && pip install -r requirements.txt`
-  (`requirements.txt` includes `requirements-ci.txt`; `requirements-dev.txt` adds pytest). `geo-synapse`, a private
-  repo, is only needed by `annotations/create_entity_links.py` (the `links` stage).
+  (`requirements.txt` includes `requirements-ci.txt` and adds `geo-synapse`).
+- `geo-synapse` is a private repo (https://github.com/sagebio-ada/geo_dataset_creation). Ask the DCC lead for access.
+  `pip install -r requirements.txt` fails without that access. These commands need it:
+  - `annotations/create_entity_links.py` (the `links` stage).
+  - `annotations/upload_workflow.py --type DatasetView`, also as a dry run. The `parse_accession` function raises a
+    `RuntimeError` if `geo_synapse` is not importable.
+  - `annotations/upload_workflow.py --type ToolView --execute`, because the `links` stage runs `create_entity_links.py`.
+- Access: the Synapse commands need membership in the MC2 Admin team (`DCC_ADMIN_TEAM`, ID `3450948`) and a Synapse
+  personal access token with the view, download and modify scopes. Ask the DCC lead to add you to the team.
+  Without the team, even dry runs fail, because they read the grant projects and the staging tables.
 - Synapse login: `export SYNAPSE_AUTH_TOKEN=<personal access token>` (or a `.synapseConfig`). Without either,
-  `utils.syn_login()` prompts for a token. Give the token the view, download and modify scopes. The account must be
-  a member of the MC2 Admin team, which gives write access to the grant projects, the CCKP - MC2 Admin project (it
-  holds the staging portal tables), the log tables and the production portal tables (step 7 only).
+  `utils.syn_login()` prompts for a token. The team gives write access to the grant projects, the CCKP - MC2 Admin
+  project (it holds the staging portal tables), the log tables and the production portal tables (step 7 only).
+- Run the tests: `pip install -r requirements-ci.txt -r requirements-dev.txt`, then `python -m pytest -q`.
+  The tests need no Synapse access. They do not need `geo-synapse`: the tests replace it with a stand-in.
+  No CI job runs the tests, so run them yourself before you push.
 
 ## How each metadata type reaches the portal
 
@@ -65,6 +79,8 @@ Theme and consortium counts:
 
 For all types, promote with `portal_tables/promote_staging.py --tables ... --execute` after you check the staging tables
 (step 7 of [The cycle](#the-cycle)). Name the tables to promote, or give `--tables all`.
+The valid names are `publication`, `dataset`, `tool`, `people`, `grant`, `education`, `project`, `consortium_counts`, `consortium_theme_counts` and `theme_counts` (or `all`).
+`--execute` needs `--tables`. A dry run uses all tables when you give no `--tables`.
 
 ### Adding a new grant
 
@@ -221,7 +237,8 @@ python portal_tables/promote_staging.py --run-id 2026-11-promote --report-dir ru
 ```
 
 It makes each production table an exact copy of its staging table (full replace; nothing is derived). `--tables`
-limits it to some tables. `--execute` needs `--tables`: name the tables, or give `--tables all`. First it compares the columns of every selected table; if any table differs it writes
+limits it to some tables. Valid names: `publication`, `dataset`, `tool`, `people`, `grant`, `education`, `project`, `consortium_counts`, `consortium_theme_counts` and `theme_counts` (or `all`). `--execute` needs `--tables`: name the tables, or give `--tables all`.
+A dry run uses all tables when you give no `--tables`. First it compares the columns of every selected table; if any table differs it writes
 `schema_diff.csv` and stops before it writes. Then it matches the rows on a key per resource and writes the report
 to `<report-dir>/<run-id>/`: `summary.csv` (one line per table), `<resource>_added.csv` and `<resource>_removed.csv`
 (full rows), `<resource>_changed.csv` (one line per changed cell), `format_changes.csv` (cells that differ only in
@@ -399,7 +416,11 @@ publication, then fix the wrong cell.
 3. After step 5 dry run: review the validation report, `id_conflicts.csv` and `key_conflicts.csv`; sign off before `--upload`.
 4. After step 6 dry run: compare with `--output_csv` against the staging table before the real sync.
 5. After step 6: validate the staging tables (by query in Synapse), then read the
-   step 7 dry run (`summary.csv`, `<resource>_diff.csv`). `--execute` needs explicit sign-off.
+   step 7 dry run. The report is in `<report-dir>/<run-id>/` (the default `--report-dir` is `./promote_report`).
+   Read `summary.csv`, `<resource>_added.csv`, `<resource>_removed.csv` and `<resource>_changed.csv`.
+   `format_changes.csv` and `duplicate_keys.csv` exist only when they have rows. The added, removed and changed
+   files also exist only when they have rows. `schema_diff.csv` exists only when the column check fails.
+   `--execute` needs explicit sign-off.
 
 ## Write log and locks
 
@@ -498,7 +519,8 @@ bound is not changed.
 
 Remove this section after the first full cycle.
 
-- A new grant created from a row of the admin GrantView RecordSet (with its four RecordSets). The grant, project and people
+- `promote_staging.py --execute` against the production tables. It was tested only against scratch copies of three tables.
+- The first curator cycle through the Curator UI: no person has yet edited a grant RecordSet in the Curator UI.
+- A new grant created from a row of the admin GrantView RecordSet, with its four RecordSets. The grant, project and people
   syncs have written the staging tables from the admin RecordSets, but no new grant was in them.
-- `promote_staging.py --execute` against the production tables. It was tested against scratch copies of three tables.
-- The first curator cycle through Curator: no person has yet edited a grant RecordSet in the Curator UI.
+- Data-models 14.1.3 (PR mc2-center/data-models#281) is not released. 18 Assay values fail validation until the pin moves to 14.1.3.

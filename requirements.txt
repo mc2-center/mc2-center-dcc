@@ -1,4 +1,4 @@
 -r requirements-ci.txt
-# Private repo; only annotations/create_entity_links.py needs it.
+# Private repo; the links stage and DatasetView uploads need it (see orchestration/README.md).
 geo-synapse @ git+https://github.com/sagebio-ada/geo_dataset_creation.git@main
 anyio==4.14.2
