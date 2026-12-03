@@ -16,7 +16,7 @@ mkdir -p ./"$outdir"
 
 for file in "$dir"/*."$datatype"; do
 	if [ -f "$file" ]; then
-		python utils/csv_to_ttl.py -m "$file" -g "$org" -o "$outdir" -v "$version"
+		python deprecated/utils/csv_to_ttl.py -m "$file" -g "$org" -o "$outdir" -v "$version"
 	fi
 done
 

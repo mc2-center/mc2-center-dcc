@@ -16,7 +16,7 @@ mkdir -p ./"$outdir"
 
 for file in "$dir"/*."$datatype"; do
 	if [ -f "$file" ]; then
-		python utils/build_template_ttl.py -t "$file" -g "$org" -o "$outdir" -v "$version"
+		python deprecated/utils/build_template_ttl.py -t "$file" -g "$org" -o "$outdir" -v "$version"
 	fi
 done
 
