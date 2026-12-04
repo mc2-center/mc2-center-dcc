@@ -526,6 +526,14 @@ def test_recovery_dry_run_records_nothing_and_empty_recovery_aborts(log):
     assert log._read("syn1")["status"].tolist() == ["pending", "aborted"]
 
 
+def test_recovery_reads_the_log_fresh_unless_told_not_to(log):
+    with mock.patch.object(log, "refresh", wraps=log.refresh) as refresh:
+        rs.recover_pending(None, "syn1", log, 1, meta=lambda v: (None, pd.NaT), record=False)
+        assert refresh.call_count == 1
+        rs.recover_pending(None, "syn1", log, 1, meta=lambda v: (None, pd.NaT), record=False, fresh=False)
+        assert refresh.call_count == 1
+
+
 def test_recovery_accepts_clock_skew_within_the_tolerance(log):
     log.start("syn1", 1, "dead", "42")
     on = log.unresolved_pending("syn1")[0]["writtenOn"]

@@ -237,7 +237,8 @@ def process_recordset(syn, entry, args, write_log, removals, principal) -> dict:
     recovered = {}
     if checked:
         recovered = recordsets.recover_pending(syn, rs_id, write_log, latest, record=args.execute,
-                                               skip_younger_than=recordsets.LOCK_HOURS)
+                                               skip_younger_than=recordsets.LOCK_HOURS,
+                                               fresh=not args.execute)  # the lock check just read the log
     row["edited_since"] = _edited_since(write_log, rs_id, latest, recovered)
     if checked and not upsert_keys:
         row.update(status="failed", message=f"{rs_id} has no upsert key; nothing written")
@@ -348,7 +349,7 @@ def main(argv=None, syn=None):
         rows.append(row)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    summary = pd.DataFrame(rows, dtype=object).reindex(columns=SUMMARY_COLUMNS).fillna("")
+    summary = pd.DataFrame([{c: row.get(c, "") for c in SUMMARY_COLUMNS} for row in rows], columns=SUMMARY_COLUMNS)
     summary.to_csv(args.out_dir / "summary.csv", index=False)
     for status, count in summary["status"].value_counts().items():
         print(f"{status}: {count}")

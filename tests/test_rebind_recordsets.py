@@ -197,6 +197,16 @@ def test_execute_already_bound_writes_nothing(tmp_path, log):
     assert_nothing_written(w.fs.rs["synRS"], log)
 
 
+def test_execute_reads_the_write_log_once_before_the_write(tmp_path, log):
+    w = world(log)
+    w.binding["synRS"] = (OLD, PAST)
+    events = []
+    with mock.patch.object(log, "refresh", side_effect=lambda rs_id: events.append("refresh")), \
+            mock.patch.object(log, "start", side_effect=lambda *a: events.append("start")):
+        w.run(tmp_path, *PUB, execute=True)
+    assert events[:2] == ["refresh", "start"]
+
+
 def two_recordsets(log):
     w = World(log, synBad=FakeRS([V1], [K], log=log), synGood=FakeRS([V1], [K], log=log))
     w.projects = ["synP1", "synP2"]

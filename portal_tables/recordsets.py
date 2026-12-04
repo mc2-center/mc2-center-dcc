@@ -666,10 +666,12 @@ class WriteLog:
         versions = self.pipeline_versions(rs_id)
         return max(versions) if versions else None
 
-    def unresolved_pending(self, rs_id: str) -> list[dict]:
+    def unresolved_pending(self, rs_id: str, fresh: bool = True) -> list[dict]:
         """``pending`` rows not yet resolved by a later ``done``/``recovered``/``aborted``
-        row of the same runId and baseVersion. Always reads fresh (every lock check uses it)."""
-        self.refresh(rs_id)
+        row of the same runId and baseVersion. Reads fresh (every lock check uses it); with
+        ``fresh=False`` it uses the cached history (the caller read it fresh just before)."""
+        if fresh:
+            self.refresh(rs_id)
         df = self._read(rs_id)
         closers = [
             (r["runId"], _int_or_none(r["baseVersion"]), _to_dt(r["writtenOn"]))
@@ -1024,7 +1026,7 @@ class Recovered(dict):
 
 
 def recover_pending(syn, rs_id, write_log, latest, meta=None, record=True,
-                    run_id=None, skip_younger_than=None, now=None) -> Recovered:
+                    run_id=None, skip_younger_than=None, now=None, fresh=True) -> Recovered:
     """Recover versions created by runs that died after exporting.
 
     For each unresolved ``pending`` row, a version above its ``baseVersion``
@@ -1042,9 +1044,11 @@ def recover_pending(syn, rs_id, write_log, latest, meta=None, record=True,
     logged its ``removed`` version yet, is the store and is logged ``removed``
     (replay drops its keys); later ones are Grid exports, ``recovered``. A row whose runId ends with
     :data:`REVALIDATE_RUN_SUFFIX` is a removal run's re-validation: it only exports, so all its versions are ``recovered``.
+    Pass ``fresh=False`` right after :func:`lock_message` read the log, to skip a second read.
     """
     meta = meta or (lambda v: recordset_version_meta(syn, rs_id, v))
-    pending = write_log.unresolved_pending(rs_id)  # it refreshes the log first, so the cached history below is fresh too
+    # it refreshes the log first (unless ``fresh=False``: the caller's lock check just did), so the cached history below is fresh too
+    pending = write_log.unresolved_pending(rs_id, fresh=fresh)
     logged = write_log.pipeline_map(rs_id)
     found = Recovered()
     now = pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz="UTC")
