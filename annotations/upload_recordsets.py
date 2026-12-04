@@ -213,8 +213,9 @@ def process_grant(syn, row, args, write_log, report_dir: Path, list_cols, set_li
         return summary
 
     # A run that died after exporting leaves a pending row; claim its versions.
+    # The lock check just read the log fresh, so recover_pending uses that read.
     recovered = recordsets.recover_pending(
-        syn, rs_id, write_log, latest, record=args.execute, skip_younger_than=recordsets.LOCK_HOURS
+        syn, rs_id, write_log, latest, record=args.execute, skip_younger_than=recordsets.LOCK_HOURS, fresh=False
     )
     if recovered:
         summary["recovered"] = sorted(recovered)

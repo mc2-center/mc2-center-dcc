@@ -1047,7 +1047,7 @@ def recover_pending(syn, rs_id, write_log, latest, meta=None, record=True,
     Pass ``fresh=False`` right after :func:`lock_message` read the log, to skip a second read.
     """
     meta = meta or (lambda v: recordset_version_meta(syn, rs_id, v))
-    # it refreshes the log first (unless ``fresh=False``: the caller's lock check just did), so the cached history below is fresh too
+    # a fresh read (or the caller's, with fresh=False), so the cached history below is fresh too
     pending = write_log.unresolved_pending(rs_id, fresh=fresh)
     logged = write_log.pipeline_map(rs_id)
     found = Recovered()

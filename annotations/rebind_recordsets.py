@@ -349,7 +349,8 @@ def main(argv=None, syn=None):
         rows.append(row)
 
     args.out_dir.mkdir(parents=True, exist_ok=True)
-    summary = pd.DataFrame([{c: row.get(c, "") for c in SUMMARY_COLUMNS} for row in rows], columns=SUMMARY_COLUMNS)
+    records = [{c: row.get(c, "") for c in SUMMARY_COLUMNS} for row in rows]
+    summary = pd.DataFrame(records, columns=SUMMARY_COLUMNS)
     summary.to_csv(args.out_dir / "summary.csv", index=False)
     for status, count in summary["status"].value_counts().items():
         print(f"{status}: {count}")

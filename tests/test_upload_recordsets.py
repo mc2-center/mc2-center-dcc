@@ -136,6 +136,15 @@ def test_first_write_is_plain_upsert_pending_then_written(tmp_path, log):
     assert pd.read_csv(rep / "syn100" / "decisions.csv").empty
 
 
+def test_reads_the_write_log_once_before_the_write(tmp_path, log):
+    fake = FakeSynapse([stored(["p1", "Old", ["RNA Sequencing"]])])
+    events = []
+    with mock.patch.object(log, "refresh", side_effect=lambda rs_id: events.append("refresh")), \
+            mock.patch.object(log, "start", side_effect=lambda *a: events.append("start")):
+        run(tmp_path, fake)
+    assert events[:2] == ["refresh", "start"]
+
+
 def test_dry_run_does_not_recover_an_aged_pending_row(tmp_path, log):
     log.start("synRS", 1, "dead", "42")
     log.rows[0]["writtenOn"] = pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=3)
