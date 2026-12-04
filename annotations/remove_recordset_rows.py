@@ -172,8 +172,8 @@ def process_recordset(syn, rs_id, removals, write_log, args, report_dir: Path, p
         return summary
 
     # A removal that died after its store (or after its log) is claimed first.
-    recovered = recordsets.recover_pending(
-        syn, rs_id, write_log, latest, record=args.execute, skip_younger_than=recordsets.LOCK_HOURS
+    recovered = recordsets.recover_pending(  # fresh=False: the lock check just read the log
+        syn, rs_id, write_log, latest, record=args.execute, skip_younger_than=recordsets.LOCK_HOURS, fresh=False
     )
     claimed = claim_unclaimed(syn, rs_id, removals if args.execute else _ReadOnly(removals), write_log, recovered,
                               requested, key_cols, args.cache_dir, args.run_id, principal)

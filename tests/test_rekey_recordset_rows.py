@@ -67,6 +67,13 @@ def test_dry_run_changes_only_key_cells_and_stores_nothing(tmp_path, log, remova
     assert summary(tmp_path)["synA"]["status"] == "dryrun"
 
 
+def test_reads_the_write_log_once_before_recovery(tmp_path, log):
+    fake = FakeSynapse(log, synA=fake_rs(log=log))
+    with mock.patch.object(log, "refresh", wraps=log.refresh) as refresh:
+        run(tmp_path, fake, "recordset,old_key,new_key\nsynA,syn1,syn10\n", log=log)
+    assert refresh.call_count == 1
+
+
 def test_dry_run_does_not_recover_an_aged_pending_row(tmp_path, log, removals):
     log.start("synA", 1, "dcc-rekey-dead", "42")
     log.rows[0]["writtenOn"] = rs.pd.Timestamp.now(tz="UTC") - rs.pd.Timedelta(hours=3)

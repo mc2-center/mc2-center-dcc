@@ -151,8 +151,8 @@ def repair(syn, args, write_log, report_dir: Path, principal) -> dict:
     latest, key_cols = recordsets.recordset_info(syn, rs_id)
     if not key_cols:
         raise Refused(f"{rs_id} has no upsert key")
-    recordsets.recover_pending(
-        syn, rs_id, write_log, latest, record=args.execute, skip_younger_than=recordsets.LOCK_HOURS)
+    recordsets.recover_pending(  # fresh=False: the lock check just read the log
+        syn, rs_id, write_log, latest, record=args.execute, skip_younger_than=recordsets.LOCK_HOURS, fresh=False)
     summary["base"] = latest
 
     report_dir.mkdir(parents=True, exist_ok=True)

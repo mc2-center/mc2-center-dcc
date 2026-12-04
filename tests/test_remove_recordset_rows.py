@@ -51,6 +51,13 @@ def test_dry_run_reports_keys_and_writes_nothing(tmp_path, capsys, log, removals
     assert len(removals.rows) == 2 and set(removals.requested("synRS")) == {"b", "zzz"}  # unchanged
 
 
+def test_reads_the_write_log_once_before_recovery(tmp_path, log, removals):
+    fake = setup(log, removals, [V1], requested=("b",))
+    with mock.patch.object(log, "refresh", wraps=log.refresh) as refresh:
+        process(tmp_path, fake, log, removals, execute=False)
+    assert refresh.call_count == 1
+
+
 def test_dry_run_reports_a_blocking_session(tmp_path, log, removals):
     fake = setup(log, removals, [V1], sessions=[SimpleNamespace(session_id="g1")])
     s = process(tmp_path, fake, log, removals, execute=False)

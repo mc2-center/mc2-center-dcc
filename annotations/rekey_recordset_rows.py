@@ -166,8 +166,8 @@ def rekey(syn, args, rs_id, changes, write_log, removals, report_dir: Path, prin
     if len(key_cols) != 1:
         raise Refused(f"{rs_id} has {len(key_cols)} upsert key column(s) {key_cols}; need exactly one")
     key_col = key_cols[0]
-    recordsets.recover_pending(
-        syn, rs_id, write_log, latest, record=args.execute, skip_younger_than=recordsets.LOCK_HOURS)
+    recordsets.recover_pending(  # fresh=False: the lock check just read the log
+        syn, rs_id, write_log, latest, record=args.execute, skip_younger_than=recordsets.LOCK_HOURS, fresh=False)
 
     report_dir.mkdir(parents=True, exist_ok=True)
     original = recordsets._download_version_file(syn, rs_id, latest, report_dir / f"v{latest}_original.csv")

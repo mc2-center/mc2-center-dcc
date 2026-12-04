@@ -62,6 +62,13 @@ def test_dry_run_writes_nothing_and_reports(tmp_path, log, capsys):
     assert (rep / "changes.csv").exists()
 
 
+def test_reads_the_write_log_once_before_recovery(tmp_path, log):
+    fake = fake_rs(log)
+    with mock.patch.object(log, "refresh", wraps=log.refresh) as refresh:
+        run(tmp_path, fake, log=log)
+    assert refresh.call_count == 1
+
+
 def test_dry_run_does_not_recover_an_aged_pending_row(tmp_path, log):
     log.start("synRS", 1, "dcc-repair-dead", "42")
     log.rows[0]["writtenOn"] = pd.Timestamp.now(tz="UTC") - pd.Timedelta(hours=3)
