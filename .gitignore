@@ -27,6 +27,7 @@ share/python-wheels/
 *.egg
 MANIFEST
 output*/
+runs/
 
 # PyInstaller
 #  Usually these files are written by a python script from a template
@@ -134,7 +135,7 @@ dmypy.json
 great_expectations/
 .vscode/
 
-outputs/
+output/
 upload_check*
 *manifests/
 annotations/inputs/*

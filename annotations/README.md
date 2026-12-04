@@ -1,71 +1,54 @@
 # Manifest Processing and Upload Workflow
 
-This repository contains a workflow to process and upload manifests into synapse using a shell script named `upload-workflow.sh`. The workflow involves several steps, each with specific input files, processes, and outputs. Below is a detailed description of each step:
+## `upload_workflow.py`
 
-## Step 0: Activate Conda Environment
-
-Before running the workflow, activate the Conda environment named "schematic."
+`upload_workflow.py` chains, for one component:
+`split` -> `paths` -> `reshape` -> `links` (DatasetView/ToolView only) -> `upload`.
 
 ```bash
-conda activate schematic
+python annotations/upload_workflow.py --manifest publication.csv --type PublicationView \
+    --out-dir runs/2026-10                                          # dry run (default)
+python annotations/upload_workflow.py ... --execute              # write to Synapse
+python annotations/upload_workflow.py ... --from-stage reshape   # resume
 ```
 
-## Step 1: Split Manifests
+- `--target recordset` (default) calls `upload_recordsets.py`. `--write-log-table` and `--removals-table` default to
+  the production tables (`syn78404341`, and `syn78404342` = `MC2Center_RecordSet_Removals`) and are always passed on.
+  A dry run reads the two tables and writes nothing;
+  `--target schematic-table` runs `upload-manifests.py` as a subprocess (needs `--schematic-config`
+  with `--execute`; it has no dry-run mode, so a dry run only prints the command).
+- Each stage writes `<out-dir>/<NN>_<stage>/`; `<out-dir>/run.json` records stages, outputs and timestamps.
+- `links` creates Synapse entities, so it only runs with `--execute`. Before it, rows with an empty
+  link column are dropped (`04_links/dropped_rows.csv`) and GEO/SRA accessions that already have a
+  Dataset entity in the central project are reused instead of recreated (`04_links/reused_entities.csv`).
+- `SYNAPSE_AUTH_TOKEN`, when set, is passed to subprocesses (never logged).
 
-### Input Files:
-- `manifest_month.csv`
+The full cycle (AI pipeline output, RecordSet upload, curation, removals, merged manifests, portal sync) is in
+[`orchestration/README.md`](../orchestration/README.md).
 
-### Process:
-Runs the Python script `split_manifest_grants.py` to split manifests.
+## `rebind_recordsets.py`
 
-### Output:
-Creates split manifest files in the `./output/output_month` directory in CSV format.
+Binds each RecordSet that the sync reads to the new schema version (`MC2Center-<Component>-<version>`). Then it makes
+one logged Grid export of the same data. Run it after the pin `model_contract.MODEL_REF` moves.
 
-## Step 2: Generate File Paths
+```bash
+python annotations/rebind_recordsets.py --out-dir runs/rebind                                  # dry run (default)
+python annotations/rebind_recordsets.py --write-log-table syn78404341 --removals-table syn78404342 \
+    --execute --out-dir runs/rebind
+```
 
-### Input Files:
-- Split manifest files in `./output/output_month`
-- `CCKP_backpopulation_id_validation.csv`
-
-### Process:
-Runs the Python script `gen-mp-csv.py` to generate file paths based on split manifests.
-
-### Output:
-Creates `month_filepaths.csv` in present directory
-
-## Step 3: Process Split Files
-
-### Input Files:
-- File path information in `./output/output_month`
-
-### Process:
-Runs the Python script `processing-splits.py` to process split files from the specified output folder. Adds missing columns required to match the schema, truncates any columns with 400+ words, and adds "Read more on Pubmed."
-
-### Output:
-Performs processing on split files.
-
-## Step 4: Run Schema Updates
-
-### Input Files:
-- `month_filepaths.csv`
-
-### Process:
-Runs the Python script `schema_update.py` to update the schema based on file paths and specified parameters.
-
-### Output:
-Updates the schema on synpase.
-
-## Step 5: Upload Manifests
-
-### Input Files:
-- `month_filepaths.csv`
-
-### Process:
-Runs the Python script `upload-manifests.py` to upload manifests to a specified target with additional configuration.
-
-### Output:
-Uploads manifests to the target specified.
-
-## Success or Error Handling
-
-Checks the success of each step within the `upload-workflow.sh` script and displays appropriate messages. If any step fails, it reports an error and terminates the script. If all steps are successful, it prints "All scripts executed successfully."
+- `--schema-version` defaults to `MODEL_REF`. `--components` and `--recordsets` limit the run.
+- `<out-dir>/summary.csv` has one row per RecordSet. The column `edited_since` is True when a person edited the
+  RecordSet after the last logged pipeline write. This does not stop the re-bind.
+- Status `rebound_with_changes` (or `exported_with_changes`) means that the export changed some cells. A person must
+  look at `<out-dir>/<component>/<RecordSet>_changes.txt`. These cells count as pipeline-owned in the next replay.
+- For the components that `upload_recordsets.py` writes (not ProjectView or PersonView), the script replays the
+  RecordSet history before it binds. If the replayed state differs from the stored latest version, the status is
+  `needs_review` (`would_need_review` in a dry run). Nothing is bound. A curator sets the cells in
+  `<out-dir>/<component>/<RecordSet>_replay_differs.txt` to the expected values in Curator. Then rerun with
+  `--recordsets <RecordSet>`.
+- `--accept-stored <RecordSet> ...` binds despite the differences, when the stored values are right. The pipeline then
+  owns these cells.
+- `check_failed` means that the export is done but a step after it failed. The binding stays.
+- `--execute` needs `--write-log-table` and `--removals-table`.
+- Exit status is 1 when a row has the status `failed`, `locked`, `retry`, `needs_review` or `check_failed`.
