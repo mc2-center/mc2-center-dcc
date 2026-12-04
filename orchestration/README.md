@@ -450,31 +450,55 @@ To clear a stuck lock by hand (no run is writing to the RecordSet):
 
 ## When the data model pin moves
 
-Each grant RecordSet is bound to one JSON Schema version (`MC2Center-<Component>-<version>`; now 14.1.3). After a new
-data-models release, re-bind the RecordSets to it, or Grid keeps validating against the old version.
+Each RecordSet that the sync reads is bound to one JSON Schema version (`MC2Center-<Component>-<version>`; now 14.1.3).
+After a new data-models release, re-bind the RecordSets to it, or Grid keeps validating against the old version.
 
-To re-bind the RecordSets of one component, run the migration script for that component. Run a dry run first. Then add
-`--execute` and `--write-log-table syn78404341`.
-- Grant RecordSets: `migration/migrate_grant_tables_14.py --component <Component> --schema-version <version>`.
-- Admin RecordSets: `migration/migrate_admin_manifests_14.py --component <GrantView|ProjectView|PersonView> --schema-version <version>`.
+Use `annotations/rebind_recordsets.py`. It finds the RecordSets in the same way as the sync: the four resource
+RecordSets of each grant project, and the three admin RecordSets. Run a dry run first. Then add `--execute`,
+`--write-log-table syn78404341` and `--removals-table syn78404342`.
 
-Both scripts end in the same function (`migrate_recordset()`). For a RecordSet that has logged pipeline versions, the
-script binds the new schema. Then it makes one logged Grid export of the same data. It does not reload the old staging
-tables. The data does not change.
+```bash
+python annotations/rebind_recordsets.py --schema-version <version> --out-dir runs/rebind    # dry run (default)
+python annotations/rebind_recordsets.py --schema-version <version> --out-dir runs/rebind \
+    --write-log-table syn78404341 --removals-table syn78404342 --execute
+```
 
-A script cannot re-bind a RecordSet that a curator edited in Curator after its last logged write. The script refuses and
-reports "not re-bound, nothing written". Both scripts behave in this way. In this case, the DCC lead must decide what to do.
+For a PublicationView, DatasetView, ToolView, EducationalResource or GrantView RecordSet, the script first replays the
+history of the RecordSet, as `upload_recordsets.py` does. It compares the replayed state with the stored latest version.
+If they differ, the status is `needs_review`. The script binds nothing and exports nothing. It writes the differences to
+`<out-dir>/<component>/<RecordSet>_replay_differs.txt`. To go on:
+1. A curator opens the RecordSet in Curator.
+2. The curator sets each cell in the file to its expected value (the value the replay kept).
+3. The curator saves.
+4. Rerun with `--recordsets <RecordSet>`.
 
-The two dry runs differ. The grant dry run reports in advance if it would re-bind a RecordSet. The admin dry run does not
-report this. It does not say if a re-bind would happen or be refused.
+If the stored value is the right one, rerun with `--accept-stored <RecordSet>`. The script then binds and exports
+despite the differences. The pipeline owns these cells after that.
 
-After an admin re-bind, the script compares the re-export with the converted legacy staging table. If curators changed the
-admin data since the migration, the two differ. The status is then `verification_mismatch`. The re-bind is done, but the
-script does not mark it as verified.
+ProjectView and PersonView have no replay check. No upload writes them, so the export cannot take anything away.
+
+If the two are equal (or there is no check), the script binds the new schema. Then it makes one logged Grid export of the same data. If the
+export fails and another schema was bound before, the script restores that binding. If no schema was bound before, the
+new schema stays bound. A rerun then finds the RecordSet as `export_only`. A RecordSet that is already bound and
+validated is left alone. The script needs `--removals-table syn78404342` with `--execute`. A dry run does the replay
+check when it has both tables.
+
+Run one re-bind at a time. Two runs at the same time can undo each other's binding.
+
+A curator edit after the last logged write does not stop the re-bind. The column `edited_since` in `summary.csv`
+shows these RecordSets.
+
+The script compares the data before and after the export. The status `rebound_with_changes` means that Grid changed
+some cells. The script writes them to `<out-dir>/<component>/<RecordSet>_changes.txt`. A person must look at this file.
+The pipeline treats these cells as its own in the next replay. The status `check_failed` means that the export is done
+but a step after it failed. The binding stays.
+
+To retry some RecordSets, use `--recordsets synID ...`. The exit status is 1 when a row has the status `failed`,
+`locked`, `retry`, `needs_review` or `check_failed`.
 
 Also move the AI curation pipeline's `MODEL_REF` pin and `portal_tables/model_contract.MODEL_REF` (the default schema
-version of `union_qc.py`) to the same version. The `--schema-version` option of both migration scripts defaults to
-`MODEL_REF`.
+version of `union_qc.py`) to the same version. The `--schema-version` option of `rebind_recordsets.py` defaults to
+`model_contract.MODEL_REF`.
 
 ## Grid and list-cell caveats
 
@@ -541,4 +565,4 @@ Remove this section after the first full cycle.
 - The first curator cycle through the Curator UI: no person has yet edited a grant RecordSet in the Curator UI.
 - A new grant created from a row of the admin GrantView RecordSet, with its four RecordSets. The grant, project and people
   syncs have written the staging tables from the admin RecordSets, but no new grant was in them.
-- Data-models 14.1.3 (PR mc2-center/data-models#281) is released and the pin moved to 14.1.3. The 14.1.3 schemas are not yet registered. The grant and admin RecordSets are not yet re-bound to them. Keep this item until both are done.
+- Data-models 14.1.3 (PR mc2-center/data-models#281) is released and the pin moved to 14.1.3. The 14.1.3 schemas are registered. The RecordSets are not yet re-bound (run `annotations/rebind_recordsets.py`). Keep this item until they are re-bound.

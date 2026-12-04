@@ -21,7 +21,7 @@ It reads the curated merged manifest to get the entity IDs and to list differenc
 A dry run is the default. It writes only reports.
 Use `--execute` to write to Synapse. This option needs `--write-log-table`.
 
-Both scripts take `--schema-version` (the default is the pin, `MODEL_REF` in `portal_tables/model_contract.py`). The runbook uses it to re-bind RecordSets when the pin moves.
+Both scripts take `--schema-version` (the default is the pin, `MODEL_REF` in `portal_tables/model_contract.py`). To re-bind RecordSets when the pin moves, use `annotations/rebind_recordsets.py`.
 See "When the data model pin moves" in `orchestration/README.md`.
 
 Example, from the repository root:
