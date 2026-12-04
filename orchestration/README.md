@@ -565,4 +565,3 @@ Remove this section after the first full cycle.
 - The first curator cycle through the Curator UI: no person has yet edited a grant RecordSet in the Curator UI.
 - A new grant created from a row of the admin GrantView RecordSet, with its four RecordSets. The grant, project and people
   syncs have written the staging tables from the admin RecordSets, but no new grant was in them.
-- Data-models 14.1.3 (PR mc2-center/data-models#281) is released and the pin moved to 14.1.3. The 14.1.3 schemas are registered. The RecordSets are not yet re-bound (run `annotations/rebind_recordsets.py`). Keep this item until they are re-bound.
